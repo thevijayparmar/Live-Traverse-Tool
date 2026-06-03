@@ -1,0 +1,1556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TraverseCheck — Live Survey Closure Tool</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: Arial, sans-serif; background: #f5f6f8; color: #222; font-size: 14px; }
+
+/* ── HEADER ── */
+header {
+  background: #fff;
+  border-bottom: 2px solid #1a6fc4;
+  padding: 12px 24px;
+  display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; z-index: 100;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+}
+.header-left { display: flex; align-items: center; gap: 12px; }
+.header-logo {
+  background: #1a6fc4; color: #fff;
+  width: 36px; height: 36px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 16px;
+}
+.header-title { font-size: 20px; font-weight: 700; color: #1a6fc4; }
+.header-title span { color: #222; }
+.header-sub { font-size: 11px; color: #888; margin-top: 1px; }
+.header-right { display: flex; gap: 8px; align-items: center; }
+
+/* ── BUTTONS ── */
+.btn {
+  font-family: Arial, sans-serif;
+  font-size: 12px; font-weight: 600;
+  padding: 7px 14px; border-radius: 5px;
+  border: 1px solid #ccc; background: #fff;
+  color: #333; cursor: pointer; transition: all 0.15s;
+}
+.btn:hover { background: #f0f4ff; border-color: #1a6fc4; color: #1a6fc4; }
+.btn-primary { background: #1a6fc4; color: #fff; border-color: #1a6fc4; }
+.btn-primary:hover { background: #155fa8; border-color: #155fa8; color: #fff; }
+.btn-danger { border-color: #e53e3e; color: #e53e3e; }
+.btn-danger:hover { background: #fff5f5; }
+.btn-sm { padding: 4px 9px; font-size: 11px; }
+.btn-icon { padding: 5px 8px; font-size: 13px; }
+
+/* ── PAGE WRAPPER ── */
+.page { max-width: 1400px; margin: 0 auto; padding: 20px 24px 40px; }
+
+/* ── SECTION CARD ── */
+.card {
+  background: #fff;
+  border: 1px solid #dde1e8;
+  border-radius: 8px;
+  margin-bottom: 20px;
+  overflow: hidden;
+}
+.card-header {
+  background: #f8f9fc;
+  border-bottom: 1px solid #dde1e8;
+  padding: 10px 16px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.card-title {
+  font-size: 13px; font-weight: 700; color: #1a6fc4;
+  text-transform: uppercase; letter-spacing: 0.5px;
+}
+.card-body { padding: 16px; }
+
+/* ── CONFIG GRID ── */
+.config-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 12px;
+}
+.field-group { display: flex; flex-direction: column; gap: 4px; }
+.field-label { font-size: 11px; font-weight: 700; color: #555; text-transform: uppercase; letter-spacing: 0.3px; }
+.field-group input, .field-group select {
+  font-family: Arial, sans-serif;
+  font-size: 13px; padding: 7px 9px;
+  border: 1px solid #ccc; border-radius: 4px;
+  background: #fff; color: #222; outline: none;
+  transition: border-color 0.15s;
+}
+.field-group input:focus, .field-group select:focus { border-color: #1a6fc4; box-shadow: 0 0 0 2px rgba(26,111,196,0.1); }
+.field-hint { font-size: 10px; color: #999; }
+
+/* ── TOLERANCE ROW ── */
+.tol-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+}
+
+/* ── STATUS STRIP ── */
+.status-strip {
+  display: flex; gap: 10px; flex-wrap: wrap;
+  padding: 10px 16px;
+  background: #f8f9fc;
+  border-bottom: 1px solid #dde1e8;
+  align-items: center;
+}
+.status-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 10px; border-radius: 20px;
+  font-size: 11px; font-weight: 700; border: 1px solid;
+}
+.badge-green { background: #f0fdf4; border-color: #86efac; color: #166534; }
+.badge-amber { background: #fffbeb; border-color: #fcd34d; color: #92400e; }
+.badge-red { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
+.badge-gray { background: #f9fafb; border-color: #d1d5db; color: #6b7280; }
+.badge-blue { background: #eff6ff; border-color: #93c5fd; color: #1e40af; }
+.badge-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+/* ── WAITING STATE ── */
+.waiting-msg {
+  display: flex; align-items: center; gap: 8px;
+  padding: 12px 16px; background: #fffbeb;
+  border: 1px solid #fcd34d; border-radius: 6px;
+  font-size: 12px; color: #92400e; margin-bottom: 12px;
+}
+
+/* ── INPUT TABLE ── */
+.table-wrapper { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+thead th {
+  background: #f0f4ff; color: #1a3a6c;
+  font-size: 10px; font-weight: 700;
+  letter-spacing: 0.5px; text-transform: uppercase;
+  padding: 8px 6px; text-align: center;
+  border: 1px solid #dde1e8;
+  white-space: nowrap;
+}
+thead th.th-group-bs { background: #eef6ee; color: #1a5c1a; }
+thead th.th-group-fs { background: #eef0ff; color: #1a1a8c; }
+thead th.th-group-cs { background: #fff8ee; color: #7c4a00; }
+thead th.th-group-move { background: #f8f8f8; }
+tbody tr { border-bottom: 1px solid #eee; transition: background 0.1s; }
+tbody tr:hover { background: #f9fbff; }
+tbody td { padding: 3px 3px; border: 1px solid #eee; vertical-align: middle; }
+tbody td input[type="text"], tbody td input[type="number"] {
+  width: 100%; font-family: Arial, monospace;
+  font-size: 12px; padding: 5px 6px;
+  border: 1px solid transparent; border-radius: 3px;
+  background: transparent; color: #222;
+  text-align: center; outline: none;
+}
+tbody td input:focus { border-color: #1a6fc4; background: #f0f6ff; }
+tbody td input.stn-input { font-weight: 700; color: #1a6fc4; text-align: left; }
+tbody td.td-stn { min-width: 55px; }
+tbody td.td-num { min-width: 72px; }
+tbody td.td-dist { min-width: 75px; }
+tbody td.td-ctrl { min-width: 28px; text-align: center; }
+.move-btn { background: none; border: none; cursor: pointer; font-size: 13px; padding: 2px 4px; color: #999; border-radius: 3px; }
+.move-btn:hover { background: #eee; color: #333; }
+.del-btn { background: none; border: none; cursor: pointer; font-size: 13px; padding: 2px 6px; color: #bbb; border-radius: 3px; }
+.del-btn:hover { background: #fee; color: #e53e3e; }
+.add-row-btn {
+  display: flex; align-items: center; gap: 6px; margin-top: 8px;
+  background: none; border: 1px dashed #bbb; color: #888;
+  font-family: Arial, sans-serif; font-size: 12px; font-weight: 600;
+  padding: 8px 14px; border-radius: 5px; cursor: pointer; width: 100%;
+  transition: all 0.15s;
+}
+.add-row-btn:hover { border-color: #1a6fc4; color: #1a6fc4; background: #f0f6ff; }
+
+/* ── ANGLE LEGEND ── */
+.angle-legend {
+  margin-top: 8px; padding: 8px 12px;
+  background: #f8f9fc; border: 1px solid #eee; border-radius: 4px;
+  font-size: 10px; color: #666;
+  display: flex; flex-wrap: wrap; gap: 10px;
+}
+
+/* ── EXAMPLE PRESETS ── */
+.presets-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+/* ── CANVAS / SKETCH ── */
+.sketch-container {
+  position: relative;
+  width: 100%;
+  background: #fafbfd;
+  border-radius: 0 0 8px 8px;
+  overflow: hidden;
+}
+#traverseCanvas {
+  display: block;
+  width: 100%;
+  cursor: crosshair;
+  background: #fafbfd;
+}
+.canvas-toolbar {
+  position: absolute; top: 10px; left: 10px;
+  display: flex; gap: 6px; flex-wrap: wrap;
+}
+.canvas-toolbar .btn { box-shadow: 0 1px 4px rgba(0,0,0,0.12); }
+.canvas-info {
+  position: absolute; bottom: 10px; left: 10px;
+  background: rgba(255,255,255,0.92); border: 1px solid #dde1e8;
+  border-radius: 5px; padding: 5px 10px;
+  font-size: 11px; color: #444;
+  pointer-events: none;
+}
+.canvas-measure {
+  position: absolute; bottom: 10px; right: 10px;
+  background: rgba(255,255,255,0.95); border: 1px solid #1a6fc4;
+  border-radius: 5px; padding: 6px 12px;
+  font-size: 12px; color: #1a6fc4; font-weight: 700;
+  pointer-events: none; display: none;
+}
+
+/* ── RESULTS SECTION ── */
+.results-section { margin-top: 0; }
+.section-divider {
+  display: flex; align-items: center; gap: 10px;
+  margin: 24px 0 12px;
+}
+.section-divider-line { flex: 1; height: 1px; background: #dde1e8; }
+.section-divider-label {
+  font-size: 13px; font-weight: 700; color: #1a6fc4;
+  text-transform: uppercase; letter-spacing: 0.5px;
+  padding: 4px 12px; background: #f0f4ff;
+  border: 1px solid #c0d0f0; border-radius: 20px;
+}
+
+/* ── RESULT TABLE ── */
+.result-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 4px; }
+.result-table th {
+  background: #f0f4ff; color: #1a3a6c;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.5px;
+  padding: 7px 10px; text-align: left;
+  border: 1px solid #dde1e8; text-transform: uppercase;
+}
+.result-table td {
+  padding: 7px 10px; border: 1px solid #eee;
+  font-family: Arial, monospace; font-size: 12px; color: #333;
+}
+.result-table tr:nth-child(even) td { background: #fafbff; }
+.val-ok { color: #166534; font-weight: 700; }
+.val-warn { color: #92400e; font-weight: 700; }
+.val-fail { color: #991b1b; font-weight: 700; }
+.val-blue { color: #1a6fc4; font-weight: 700; }
+
+/* ── CHECK ITEM ── */
+.check-list { display: flex; flex-direction: column; gap: 6px; }
+.check-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 12px; border-radius: 6px;
+  border: 1px solid #eee; background: #fafbfc;
+}
+.check-icon {
+  width: 26px; height: 26px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700; flex-shrink: 0;
+}
+.ci-ok { background: #dcfce7; color: #166534; }
+.ci-warn { background: #fef9c3; color: #92400e; }
+.ci-fail { background: #fee2e2; color: #991b1b; }
+.ci-gray { background: #f3f4f6; color: #6b7280; }
+.check-body { flex: 1; }
+.check-title { font-size: 12px; font-weight: 700; color: #222; }
+.check-detail { font-size: 11px; color: #888; font-family: monospace; }
+.check-val { font-family: monospace; font-size: 13px; font-weight: 700; }
+
+/* ── CLOSURE CARDS ── */
+.closure-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.closure-card {
+  border: 1px solid #dde1e8; border-radius: 8px; overflow: hidden;
+}
+.closure-card-header { padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; }
+.cc-ok .closure-card-header { background: #f0fdf4; border-bottom: 1px solid #86efac; }
+.cc-fail .closure-card-header { background: #fef2f2; border-bottom: 1px solid #fca5a5; }
+.cc-warn .closure-card-header { background: #fffbeb; border-bottom: 1px solid #fcd34d; }
+.cc-gray .closure-card-header { background: #f9fafb; border-bottom: 1px solid #e5e7eb; }
+.closure-card-title { font-size: 12px; font-weight: 700; color: #222; }
+.closure-card-body { padding: 12px 14px; }
+.closure-metric { margin-bottom: 6px; }
+.cm-label { font-size: 10px; color: #888; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 700; }
+.cm-value { font-family: monospace; font-size: 14px; font-weight: 700; }
+
+/* ── ALERT ITEMS ── */
+.alert-item {
+  display: flex; gap: 10px; align-items: flex-start;
+  padding: 10px 14px; border-radius: 6px; margin-bottom: 6px;
+  font-size: 12px; line-height: 1.5;
+}
+.ai-error { background: #fef2f2; border: 1px solid #fca5a5; color: #7f1d1d; }
+.ai-warn { background: #fffbeb; border: 1px solid #fcd34d; color: #78350f; }
+.ai-ok { background: #f0fdf4; border: 1px solid #86efac; color: #14532d; }
+.ai-info { background: #eff6ff; border: 1px solid #93c5fd; color: #1e3a5f; }
+.ai-icon { font-size: 14px; flex-shrink: 0; margin-top: 1px; }
+
+/* ── MODAL ── */
+.modal-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,0.4); z-index: 200;
+  align-items: center; justify-content: center;
+}
+.modal-overlay.open { display: flex; }
+.modal {
+  background: #fff; border-radius: 10px; padding: 22px;
+  width: 90%; max-width: 540px; max-height: 85vh; overflow-y: auto;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.18);
+}
+.modal-title { font-size: 16px; font-weight: 700; margin-bottom: 14px; display: flex; justify-content: space-between; }
+.modal-close { background: none; border: none; font-size: 20px; cursor: pointer; color: #888; }
+.modal-close:hover { color: #222; }
+textarea {
+  width: 100%; font-family: monospace; font-size: 11px;
+  padding: 10px; border: 1px solid #ccc; border-radius: 5px;
+  resize: vertical; min-height: 180px; outline: none; color: #222;
+}
+textarea:focus { border-color: #1a6fc4; }
+.import-zone {
+  border: 2px dashed #bbb; border-radius: 8px;
+  padding: 24px; text-align: center; cursor: pointer;
+  transition: all 0.2s; margin-bottom: 12px;
+}
+.import-zone:hover { border-color: #1a6fc4; background: #f0f6ff; }
+
+/* ── CREDIT ── */
+.credit {
+  position: fixed; bottom: 12px; right: 16px;
+  background: #fff; border: 1px solid #dde1e8;
+  border-radius: 20px; padding: 4px 12px;
+  font-size: 11px; color: #888;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  z-index: 50;
+}
+
+/* ── PRINT ── */
+@media print {
+  header, .canvas-toolbar, .header-right, .credit { display: none !important; }
+  .card { break-inside: avoid; }
+  body { background: #fff; }
+  .page { padding: 0; }
+}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: #f1f1f1; }
+::-webkit-scrollbar-thumb { background: #ccc; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #aaa; }
+
+/* ── EMPTY STATE ── */
+.empty-state {
+  text-align: center; padding: 30px 20px;
+  color: #aaa; font-size: 13px;
+}
+.empty-icon { font-size: 32px; margin-bottom: 8px; }
+
+/* ── SECTION GROUPS ── */
+.config-row { display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 14px; }
+.config-block { flex: 1; min-width: 200px; }
+.config-block-title { font-size: 11px; font-weight: 700; color: #888; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; padding-bottom: 4px; border-bottom: 1px solid #eee; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="header-left">
+    <div class="header-logo">TC</div>
+    <div>
+      <div class="header-title">Traverse<span>Check</span></div>
+      <div class="header-sub">Live Survey Closure Tool</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <button class="btn" onclick="openImportModal()">↑ Import CSV</button>
+    <button class="btn" onclick="exportCSV()">↓ Export CSV</button>
+    <button class="btn" onclick="window.print()">🖨 Print</button>
+  </div>
+</header>
+
+<div class="page">
+
+<!-- ══════════════════════════════════
+     SECTION 1: PROJECT CONFIG
+═══════════════════════════════════ -->
+<div class="card">
+  <div class="card-header">
+    <div class="card-title">Project Configuration</div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <span style="font-size:11px;color:#888;">Load example:</span>
+      <select id="exampleSelect" class="btn btn-sm" onchange="loadExample(this.value)" style="font-size:11px;padding:4px 8px;">
+        <option value="">— select —</option>
+        <option value="ex1">Example 1: Open Traverse (Highway)</option>
+        <option value="ex2">Example 2: Loop Traverse (Plot)</option>
+        <option value="ex3">Example 3: Short Check (3 stations)</option>
+      </select>
+    </div>
+  </div>
+  <div class="card-body">
+
+    <!-- Row 1: Project + Type + Format -->
+    <div class="config-row">
+      <div class="config-block">
+        <div class="config-block-title">Project</div>
+        <div class="config-grid" style="grid-template-columns:1fr 1fr;">
+          <div class="field-group" style="grid-column:span 2;">
+            <label class="field-label">Project Name</label>
+            <input type="text" id="projName" placeholder="e.g. Highway SH-7 Ch 0+000 to 0+500">
+          </div>
+          <div class="field-group">
+            <label class="field-label">Traverse Type</label>
+            <select id="travType" onchange="liveCalc()">
+              <option value="open">Open (A → B)</option>
+              <option value="loop">Loop (A → A)</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label class="field-label">Angle Format</label>
+            <select id="angleFormat" onchange="updateFmtHint();liveCalc()">
+              <option value="dms">DDD.MMSS (e.g. 045.2230)</option>
+              <option value="dd">Decimal Degrees (e.g. 45.375)</option>
+            </select>
+            <span class="field-hint" id="fmtHint">045.2230 = 45°22'30"</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Known Start -->
+      <div class="config-block">
+        <div class="config-block-title">Known Start Point (A)</div>
+        <div class="config-grid" style="grid-template-columns:1fr 1fr;">
+          <div class="field-group">
+            <label class="field-label">Easting (m)</label>
+            <input type="number" id="aE" placeholder="1000.000" step="0.001" oninput="liveCalc()">
+          </div>
+          <div class="field-group">
+            <label class="field-label">Northing (m)</label>
+            <input type="number" id="aN" placeholder="2000.000" step="0.001" oninput="liveCalc()">
+          </div>
+          <div class="field-group">
+            <label class="field-label">RL / Elev (m)</label>
+            <input type="number" id="aRL" placeholder="50.000" step="0.001" oninput="liveCalc()">
+          </div>
+          <div class="field-group">
+            <label class="field-label">Ref. Bearing (°)</label>
+            <input type="text" id="aRefBearing" placeholder="045.0000" oninput="liveCalc()">
+            <span class="field-hint">Bearing from A to known direction</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Known Close -->
+      <div class="config-block" id="closePtBlock">
+        <div class="config-block-title">Known Close Point (B) — for open traverse</div>
+        <div class="config-grid" style="grid-template-columns:1fr 1fr;">
+          <div class="field-group">
+            <label class="field-label">Easting (m)</label>
+            <input type="number" id="bE" placeholder="optional" step="0.001" oninput="liveCalc()">
+          </div>
+          <div class="field-group">
+            <label class="field-label">Northing (m)</label>
+            <input type="number" id="bN" placeholder="optional" step="0.001" oninput="liveCalc()">
+          </div>
+          <div class="field-group">
+            <label class="field-label">RL / Elev (m)</label>
+            <input type="number" id="bRL" placeholder="optional" step="0.001" oninput="liveCalc()">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Row 2: Tolerances -->
+    <div class="config-block-title">Tolerances</div>
+    <div class="tol-grid">
+      <div class="field-group">
+        <label class="field-label">Plan Closure (mm)</label>
+        <input type="number" id="tolPlan" value="10" step="0.5" oninput="liveCalc()">
+      </div>
+      <div class="field-group">
+        <label class="field-label">RL Closure (mm)</label>
+        <input type="number" id="tolRL" value="10" step="0.5" oninput="liveCalc()">
+      </div>
+      <div class="field-group">
+        <label class="field-label">V-Index (arc sec)</label>
+        <input type="number" id="tolVIndex" value="20" step="1" oninput="liveCalc()">
+      </div>
+      <div class="field-group">
+        <label class="field-label">Hz Face Diff (arc sec)</label>
+        <input type="number" id="tolHzFace" value="20" step="1" oninput="liveCalc()">
+      </div>
+      <div class="field-group">
+        <label class="field-label">Reciprocal Dist (mm)</label>
+        <input type="number" id="tolDist" value="5" step="0.5" oninput="liveCalc()">
+      </div>
+      <div class="field-group">
+        <label class="field-label">Default IH (m)</label>
+        <input type="number" id="defIH" value="1.500" step="0.001" oninput="liveCalc()">
+      </div>
+      <div class="field-group">
+        <label class="field-label">Default PH (m)</label>
+        <input type="number" id="defPH" value="0.100" step="0.001" oninput="liveCalc()">
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     SECTION 2: STATUS STRIP
+═══════════════════════════════════ -->
+<div class="card" id="statusCard">
+  <div class="status-strip" id="statusStrip">
+    <div class="status-badge badge-gray"><span class="badge-dot"></span>Enter readings below to begin</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     SECTION 3: TRAVERSE SKETCH
+═══════════════════════════════════ -->
+<div class="card">
+  <div class="card-header">
+    <div class="card-title">Live Traverse Sketch</div>
+    <div style="font-size:11px;color:#888;">Click two points to measure distance &nbsp;|&nbsp; Scroll to zoom &nbsp;|&nbsp; Drag to pan</div>
+  </div>
+  <div class="sketch-container" id="sketchContainer">
+    <canvas id="traverseCanvas"></canvas>
+    <div class="canvas-toolbar">
+      <button class="btn btn-sm" onclick="zoomIn()">＋ Zoom In</button>
+      <button class="btn btn-sm" onclick="zoomOut()">－ Zoom Out</button>
+      <button class="btn btn-sm" onclick="resetView()">⟳ Reset</button>
+      <button class="btn btn-sm" id="measureBtn" onclick="toggleMeasure()">📏 Measure</button>
+    </div>
+    <div class="canvas-info" id="canvasInfo">Waiting for station data...</div>
+    <div class="canvas-measure" id="canvasMeasure"></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     SECTION 4: INPUT TABLE
+═══════════════════════════════════ -->
+<div class="card">
+  <div class="card-header">
+    <div class="card-title">Station Readings</div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-sm btn-danger" onclick="clearAll()">Clear All</button>
+      <button class="btn btn-sm btn-primary" onclick="addRow()">+ Add Station</button>
+    </div>
+  </div>
+  <div class="card-body" style="padding:10px;">
+    <div class="table-wrapper">
+      <table id="inputTable">
+        <thead>
+          <tr>
+            <th rowspan="2" style="width:28px;" class="th-group-move">↕</th>
+            <th rowspan="2" class="td-stn">Stn</th>
+            <th rowspan="2" style="min-width:52px;">IH (m)</th>
+            <th rowspan="2" style="min-width:52px;">PH (m)</th>
+            <th colspan="5" class="th-group-bs">Backsight (to previous station)</th>
+            <th colspan="5" class="th-group-fs">Foresight (to next station)</th>
+            <th colspan="3" class="th-group-cs">Check Shot (back to A or known)</th>
+            <th rowspan="2" style="width:28px;">✕</th>
+          </tr>
+          <tr>
+            <th class="th-group-bs" style="min-width:70px;">Hz FL</th>
+            <th class="th-group-bs" style="min-width:70px;">Hz FR</th>
+            <th class="th-group-bs" style="min-width:70px;">V FL</th>
+            <th class="th-group-bs" style="min-width:70px;">V FR</th>
+            <th class="th-group-bs" style="min-width:68px;">Dist (m)</th>
+            <th class="th-group-fs" style="min-width:70px;">Hz FL</th>
+            <th class="th-group-fs" style="min-width:70px;">Hz FR</th>
+            <th class="th-group-fs" style="min-width:70px;">V FL</th>
+            <th class="th-group-fs" style="min-width:70px;">V FR</th>
+            <th class="th-group-fs" style="min-width:68px;">Dist (m)</th>
+            <th class="th-group-cs" style="min-width:70px;">Hz FL</th>
+            <th class="th-group-cs" style="min-width:70px;">V FL</th>
+            <th class="th-group-cs" style="min-width:68px;">Dist (m)</th>
+          </tr>
+        </thead>
+        <tbody id="inputTbody"></tbody>
+      </table>
+    </div>
+    <button class="add-row-btn" onclick="addRow()">+ Add Station Row</button>
+    <div class="angle-legend">
+      <strong>Abbreviations:</strong>
+      <span>Hz FL = Horizontal Angle, Face Left</span>
+      <span>Hz FR = Horizontal Angle, Face Right</span>
+      <span>V FL = Vertical (Zenith) Angle, Face Left</span>
+      <span>V FR = Vertical (Zenith) Angle, Face Right</span>
+      <span>IH = Instrument Height</span>
+      <span>PH = Prism Height</span>
+      <span>Dist = Slope Distance (EDM)</span>
+      <span>BS Dist = measured from this station back to previous | FS Dist = measured forward to next station (reciprocal check)</span>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     RESULTS (all on one page)
+═══════════════════════════════════ -->
+<div id="resultsArea">
+
+  <!-- COORDINATES -->
+  <div class="section-divider"><div class="section-divider-line"></div><div class="section-divider-label">Computed Coordinates</div><div class="section-divider-line"></div></div>
+  <div class="card"><div class="card-body" id="coordsContent">
+    <div class="empty-state"><div class="empty-icon">📐</div>Enter station readings above — coordinates update live.</div>
+  </div></div>
+
+  <!-- LIVE CHECKS -->
+  <div class="section-divider"><div class="section-divider-line"></div><div class="section-divider-label">Live Instrument Checks</div><div class="section-divider-line"></div></div>
+  <div class="card"><div class="card-body" id="checksContent">
+    <div class="empty-state"><div class="empty-icon">🔍</div>Face observations (FL/FR) will be checked here automatically.</div>
+  </div></div>
+
+  <!-- CLOSURE LOOPS -->
+  <div class="section-divider"><div class="section-divider-line"></div><div class="section-divider-label">Closure Loop Analysis</div><div class="section-divider-line"></div></div>
+  <div class="card"><div class="card-body" id="closuresContent">
+    <div class="empty-state"><div class="empty-icon">🔄</div>Add known close point or check shots to A to enable closure analysis.</div>
+  </div></div>
+
+  <!-- ALERTS -->
+  <div class="section-divider"><div class="section-divider-line"></div><div class="section-divider-label">Alerts &amp; Warnings</div><div class="section-divider-line"></div></div>
+  <div class="card"><div class="card-body" id="alertsContent">
+    <div class="empty-state"><div class="empty-icon">✅</div>No alerts yet.</div>
+  </div></div>
+
+</div><!-- end resultsArea -->
+
+</div><!-- end page -->
+
+<!-- CREDIT -->
+<div class="credit">© Trishunya</div>
+
+<!-- IMPORT MODAL -->
+<div class="modal-overlay" id="importModal">
+  <div class="modal">
+    <div class="modal-title">Import CSV <button class="modal-close" onclick="closeImportModal()">✕</button></div>
+    <div style="font-size:11px;color:#666;margin-bottom:10px;font-family:monospace;">
+      Columns: Stn, IH, PH, BS_HzFL, BS_HzFR, BS_VFL, BS_VFR, BS_Dist, FS_HzFL, FS_HzFR, FS_VFL, FS_VFR, FS_Dist, CS_HzFL, CS_VFL, CS_Dist
+    </div>
+    <div class="import-zone" onclick="document.getElementById('csvFile').click()">
+      <div style="font-size:28px;">📂</div>
+      <div style="font-size:12px;color:#888;margin-top:6px;">Click to select CSV file</div>
+      <input type="file" id="csvFile" accept=".csv" style="display:none" onchange="handleCSVFile(event)">
+    </div>
+    <div style="font-size:11px;color:#888;text-align:center;margin-bottom:8px;">— or paste CSV text below —</div>
+    <textarea id="csvPaste" placeholder="Stn,IH,PH,BS_HzFL,..."></textarea>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;">
+      <button class="btn" onclick="closeImportModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="importCSV()">Import</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════
+let rowCount = 0;
+let calcResult = null;
+
+// Canvas state
+let canvas, ctx;
+let camX = 0, camY = 0, camScale = 1;
+let isDragging = false, dragStart = { x: 0, y: 0 };
+let measureMode = false;
+let measurePts = [];
+let hoverPt = null;
+
+// ═══════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  canvas = document.getElementById('traverseCanvas');
+  ctx = canvas.getContext('2d');
+  resizeCanvas();
+  window.addEventListener('resize', resizeCanvas);
+  initCanvasEvents();
+  updateFmtHint();
+  addRow('A');
+  addRow('B');
+  addRow('C');
+  addRow('D');
+  liveCalc();
+});
+
+function resizeCanvas() {
+  const container = document.getElementById('sketchContainer');
+  const w = container.clientWidth;
+  const h = Math.round(window.innerHeight * 0.55);
+  canvas.width = w;
+  canvas.height = h;
+  canvas.style.height = h + 'px';
+  drawCanvas();
+}
+
+function updateFmtHint() {
+  const fmt = document.getElementById('angleFormat').value;
+  document.getElementById('fmtHint').textContent = fmt === 'dms' ? '045.2230 = 45°22\'30"' : '45.375 = 45.375°';
+}
+
+// ═══════════════════════════════════════════════
+//  TABLE ROW MANAGEMENT
+// ═══════════════════════════════════════════════
+function addRow(stnName) {
+  rowCount++;
+  const id = rowCount;
+  const tbody = document.getElementById('inputTbody');
+  const tr = document.createElement('tr');
+  tr.id = 'row_' + id;
+  tr.dataset.rowId = id;
+
+  const ih = document.getElementById('defIH').value || '1.500';
+  const ph = document.getElementById('defPH').value || '0.100';
+
+  tr.innerHTML = `
+    <td class="td-ctrl">
+      <button class="move-btn" onclick="moveRow(${id},-1)" title="Move up">▲</button>
+      <button class="move-btn" onclick="moveRow(${id},1)" title="Move down">▼</button>
+    </td>
+    <td class="td-stn"><input type="text" class="stn-input" id="r${id}_stn" value="${stnName||''}" placeholder="Stn" oninput="liveCalc()"></td>
+    <td class="td-num"><input type="text" id="r${id}_ih" value="${ih}" placeholder="1.500" oninput="liveCalc()"></td>
+    <td class="td-num"><input type="text" id="r${id}_ph" value="${ph}" placeholder="0.100" oninput="liveCalc()"></td>
+    <td class="td-num"><input type="text" id="r${id}_bs_hzfl" placeholder="" oninput="liveCalc()"></td>
+    <td class="td-num"><input type="text" id="r${id}_bs_hzfr" placeholder="" oninput="liveCalc()"></td>
+    <td class="td-num"><input type="text" id="r${id}_bs_vfl" placeholder="" oninput="liveCalc()"></td>
+    <td class="td-num"><input type="text" id="r${id}_bs_vfr" placeholder="" oninput="liveCalc()"></td>
+    <td class="td-dist"><input type="text" id="r${id}_bs_dist" placeholder="" oninput="liveCalc()"></td>
+    <td class="td-num"><input type="text" id="r${id}_fs_hzfl" placeholder="" oninput="liveCalc()"></td>
+    <td class="td-num"><input type="text" id="r${id}_fs_hzfr" placeholder="" oninput="liveCalc()"></td>
+    <td class="td-num"><input type="text" id="r${id}_fs_vfl" placeholder="" oninput="liveCalc()"></td>
+    <td class="td-num"><input type="text" id="r${id}_fs_vfr" placeholder="" oninput="liveCalc()"></td>
+    <td class="td-dist"><input type="text" id="r${id}_fs_dist" placeholder="" oninput="liveCalc()"></td>
+    <td class="td-num"><input type="text" id="r${id}_cs_hzfl" placeholder="" oninput="liveCalc()"></td>
+    <td class="td-num"><input type="text" id="r${id}_cs_vfl" placeholder="" oninput="liveCalc()"></td>
+    <td class="td-dist"><input type="text" id="r${id}_cs_dist" placeholder="" oninput="liveCalc()"></td>
+    <td class="td-ctrl"><button class="del-btn" onclick="deleteRow(${id})" title="Delete">✕</button></td>
+  `;
+  tbody.appendChild(tr);
+  liveCalc();
+}
+
+function deleteRow(id) {
+  const tr = document.getElementById('row_' + id);
+  if (tr) { tr.remove(); liveCalc(); }
+}
+
+function moveRow(id, dir) {
+  const tr = document.getElementById('row_' + id);
+  if (!tr) return;
+  if (dir === -1 && tr.previousElementSibling) {
+    tr.parentNode.insertBefore(tr, tr.previousElementSibling);
+  } else if (dir === 1 && tr.nextElementSibling) {
+    tr.parentNode.insertBefore(tr.nextElementSibling, tr);
+  }
+  liveCalc();
+}
+
+function clearAll() {
+  if (!confirm('Clear all station data?')) return;
+  document.getElementById('inputTbody').innerHTML = '';
+  rowCount = 0;
+  addRow('A'); addRow('B'); addRow('C'); addRow('D');
+  liveCalc();
+}
+
+function getTableRows() {
+  const result = [];
+  document.querySelectorAll('#inputTbody tr').forEach(tr => {
+    const id = tr.dataset.rowId;
+    if (!id) return;
+    const g = f => { const el = document.getElementById(`r${id}_${f}`); return el ? el.value.trim() : ''; };
+    result.push({
+      id, stn: g('stn'), ih: parseFloat(g('ih')) || 1.5, ph: parseFloat(g('ph')) || 0.1,
+      bs_hzfl: g('bs_hzfl'), bs_hzfr: g('bs_hzfr'), bs_vfl: g('bs_vfl'), bs_vfr: g('bs_vfr'), bs_dist: g('bs_dist'),
+      fs_hzfl: g('fs_hzfl'), fs_hzfr: g('fs_hzfr'), fs_vfl: g('fs_vfl'), fs_vfr: g('fs_vfr'), fs_dist: g('fs_dist'),
+      cs_hzfl: g('cs_hzfl'), cs_vfl: g('cs_vfl'), cs_dist: g('cs_dist')
+    });
+  });
+  return result;
+}
+
+// ═══════════════════════════════════════════════
+//  ANGLE MATH
+// ═══════════════════════════════════════════════
+function parseAngle(val) {
+  if (!val || String(val).trim() === '') return null;
+  val = String(val).trim().replace(/[°'"]/g, '');
+  const fmt = document.getElementById('angleFormat').value;
+  const f = parseFloat(val);
+  if (isNaN(f)) return null;
+  if (fmt === 'dd') return f;
+  const neg = f < 0, abs = Math.abs(f);
+  const d = Math.floor(abs);
+  const ms = Math.round((abs - d) * 10000);
+  const m = Math.floor(ms / 100), s = ms % 100;
+  const dd = d + m / 60 + s / 3600;
+  return neg ? -dd : dd;
+}
+
+function dms(dd) {
+  if (dd === null || isNaN(dd)) return '—';
+  dd = n360(dd);
+  const d = Math.floor(dd), mf = (dd - d) * 60, m = Math.floor(mf), s = Math.round((mf - m) * 60);
+  return `${String(d).padStart(3,'0')}°${String(m).padStart(2,'0')}'${String(s >= 60 ? 59 : s).padStart(2,'0')}"`;
+}
+
+function n360(a) { return ((a % 360) + 360) % 360; }
+
+function meanHz(fl, fr) {
+  if (fl === null && fr === null) return null;
+  if (fl === null) return n360(fr - 180);
+  if (fr === null) return fl;
+  const frAdj = n360(fr - 180);
+  let diff = frAdj - fl;
+  if (diff > 180) diff -= 360;
+  if (diff < -180) diff += 360;
+  return n360(fl + diff / 2);
+}
+
+// ═══════════════════════════════════════════════
+//  LIVE CALC
+// ═══════════════════════════════════════════════
+function liveCalc() {
+  const rows = getTableRows();
+  const tolPlan = (parseFloat(document.getElementById('tolPlan').value) || 10) / 1000;
+  const tolRL   = (parseFloat(document.getElementById('tolRL').value) || 10) / 1000;
+  const tolVIdx = parseFloat(document.getElementById('tolVIndex').value) || 20;
+  const tolHzF  = parseFloat(document.getElementById('tolHzFace').value) || 20;
+  const tolDist = (parseFloat(document.getElementById('tolDist').value) || 5) / 1000;
+
+  const aE = parseFloat(document.getElementById('aE').value);
+  const aN = parseFloat(document.getElementById('aN').value);
+  const aRL = parseFloat(document.getElementById('aRL').value);
+  const refBearing = parseAngle(document.getElementById('aRefBearing').value);
+  const bE = parseFloat(document.getElementById('bE').value);
+  const bN = parseFloat(document.getElementById('bN').value);
+  const bRL = parseFloat(document.getElementById('bRL').value);
+  const hasStart = !isNaN(aE) && !isNaN(aN);
+  const hasClose = !isNaN(bE) && !isNaN(bN);
+  const travType = document.getElementById('travType').value;
+
+  const alerts = [], checks = [], closures = [];
+
+  // parse
+  const parsed = rows.map(r => ({
+    ...r,
+    p_bs_hzfl: parseAngle(r.bs_hzfl), p_bs_hzfr: parseAngle(r.bs_hzfr),
+    p_bs_vfl: parseAngle(r.bs_vfl),   p_bs_vfr: parseAngle(r.bs_vfr),
+    p_bs_dist: parseFloat(r.bs_dist) || null,
+    p_fs_hzfl: parseAngle(r.fs_hzfl), p_fs_hzfr: parseAngle(r.fs_hzfr),
+    p_fs_vfl: parseAngle(r.fs_vfl),   p_fs_vfr: parseAngle(r.fs_vfr),
+    p_fs_dist: parseFloat(r.fs_dist) || null,
+    p_cs_hzfl: parseAngle(r.cs_hzfl), p_cs_vfl: parseAngle(r.cs_vfl),
+    p_cs_dist: parseFloat(r.cs_dist) || null
+  }));
+
+  // face checks
+  parsed.forEach((p, i) => {
+    const stn = p.stn || `S${i+1}`;
+    const faceChecks = [
+      { tag: 'BS V-Index', fl: p.p_bs_vfl, fr: p.p_bs_vfr },
+      { tag: 'FS V-Index', fl: p.p_fs_vfl, fr: p.p_fs_vfr }
+    ];
+    faceChecks.forEach(fc => {
+      if (fc.fl !== null && fc.fr !== null) {
+        const sum = fc.fl + fc.fr;
+        const err = Math.abs(sum - 360) * 3600;
+        const ok = err <= tolVIdx;
+        checks.push({ stn, type: fc.tag, value: err.toFixed(1) + '"', status: ok ? 'ok' : 'fail', detail: `FL+FR=${sum.toFixed(4)}° (want 360°)` });
+        if (!ok) alerts.push({ type: 'error', stn, msg: `${fc.tag}: ${err.toFixed(1)}" exceeds ${tolVIdx}"` });
+      }
+    });
+
+    const hzChecks = [
+      { tag: 'BS Hz Face', fl: p.p_bs_hzfl, fr: p.p_bs_hzfr },
+      { tag: 'FS Hz Face', fl: p.p_fs_hzfl, fr: p.p_fs_hzfr }
+    ];
+    hzChecks.forEach(hc => {
+      if (hc.fl !== null && hc.fr !== null) {
+        const diff = n360(hc.fr - hc.fl);
+        const err = Math.abs(n360(diff - 180)) * 3600;
+        const ok = err <= tolHzF;
+        checks.push({ stn, type: hc.tag, value: err.toFixed(1) + '"', status: ok ? 'ok' : 'fail', detail: `FL=${dms(hc.fl)} FR=${dms(hc.fr)}` });
+        if (!ok) alerts.push({ type: 'error', stn, msg: `${hc.tag}: ${err.toFixed(1)}" exceeds ${tolHzF}"` });
+      }
+    });
+
+    // reciprocal distance check: this station's BS_dist vs previous station's FS_dist
+    if (i > 0 && p.p_bs_dist !== null && parsed[i-1].p_fs_dist !== null) {
+      const diff = Math.abs(p.p_bs_dist - parsed[i-1].p_fs_dist);
+      const ok = diff <= tolDist;
+      checks.push({ stn, type: 'Reciprocal Dist', value: (diff*1000).toFixed(1) + ' mm', status: ok ? 'ok' : 'fail', detail: `BS=${p.p_bs_dist.toFixed(3)} m, prev FS=${parsed[i-1].p_fs_dist.toFixed(3)} m` });
+      if (!ok) alerts.push({ type: 'warn', stn, msg: `Reciprocal dist mismatch: ${(diff*1000).toFixed(1)} mm (${p.p_bs_dist.toFixed(3)} vs ${parsed[i-1].p_fs_dist.toFixed(3)})` });
+    }
+  });
+
+  // coordinate propagation
+  let E = hasStart ? aE : 0, N = hasStart ? aN : 0, RL = !isNaN(aRL) ? aRL : 0;
+  const coords = [{ stn: parsed[0]?.stn || 'A', E, N, RL, bearing: null, dist_slope: null, dist_h: null, dZ: null }];
+  let currentBearing = refBearing !== null ? refBearing : null;
+  let totalDist = 0;
+  let enoughData = false;
+
+  for (let i = 0; i < parsed.length - 1; i++) {
+    const cur = parsed[i], next = parsed[i+1];
+    const fsMeanHz = meanHz(cur.p_fs_hzfl, cur.p_fs_hzfr);
+    const bsMeanHz = meanHz(cur.p_bs_hzfl, cur.p_bs_hzfr);
+    const fsMeanV  = meanHz(cur.p_fs_vfl, cur.p_fs_vfr);
+    const dist = cur.p_fs_dist;
+
+    let bearing = null;
+    if (i === 0) {
+      if (currentBearing !== null && fsMeanHz !== null) {
+        bearing = n360(currentBearing + fsMeanHz);
+      } else if (fsMeanHz !== null) {
+        bearing = n360(fsMeanHz);
+      }
+    } else {
+      if (bsMeanHz !== null && fsMeanHz !== null) {
+        const turn = n360(fsMeanHz - bsMeanHz);
+        bearing = n360(currentBearing - 180 + turn);
+      } else if (fsMeanHz !== null) {
+        bearing = n360(fsMeanHz);
+      }
+    }
+    currentBearing = bearing;
+
+    let dE = null, dN = null, dZ = null, dist_h = null;
+    if (dist !== null && bearing !== null) {
+      enoughData = true;
+      const zenith = fsMeanV !== null ? fsMeanV : 90;
+      dist_h = dist * Math.sin(zenith * Math.PI / 180);
+      dZ = dist * Math.cos(zenith * Math.PI / 180) + cur.ih - cur.ph;
+      const bRad = bearing * Math.PI / 180;
+      dE = dist_h * Math.sin(bRad);
+      dN = dist_h * Math.cos(bRad);
+      E += dE; N += dN; RL += dZ;
+      totalDist += dist;
+    }
+    coords.push({ stn: next.stn || `S${i+2}`, E: E, N: N, RL: RL, bearing: bearing, dist_slope: dist, dist_h, dZ });
+  }
+
+  // closure
+  let planClose = null, rlClose = null;
+  const finalCoord = coords[coords.length - 1];
+  if (coords.length >= 2 && enoughData) {
+    if (travType === 'loop' && hasStart) {
+      planClose = Math.sqrt((finalCoord.E - aE)**2 + (finalCoord.N - aN)**2);
+      rlClose = Math.abs(finalCoord.RL - (!isNaN(aRL) ? aRL : 0));
+      closures.push({ name: 'Loop Closure (A→…→A)', dE: (finalCoord.E - aE).toFixed(4), dN: (finalCoord.N - aN).toFixed(4), planClose, rlClose, ok: planClose <= tolPlan, rlOk: rlClose <= tolRL, stations: coords.map(c=>c.stn).join('→') });
+      if (planClose > tolPlan) alerts.push({ type: 'error', stn: 'Loop', msg: `Plan closure ${(planClose*1000).toFixed(1)} mm exceeds ${tolPlan*1000} mm` });
+      else alerts.push({ type: 'ok', stn: 'Loop', msg: `Plan closure OK: ${(planClose*1000).toFixed(1)} mm` });
+    } else if (hasClose) {
+      planClose = Math.sqrt((finalCoord.E - bE)**2 + (finalCoord.N - bN)**2);
+      rlClose = !isNaN(bRL) ? Math.abs(finalCoord.RL - bRL) : null;
+      closures.push({ name: 'Traverse Closure (A→B)', dE: (finalCoord.E - bE).toFixed(4), dN: (finalCoord.N - bN).toFixed(4), planClose, rlClose, ok: planClose <= tolPlan, rlOk: rlClose !== null ? rlClose <= tolRL : null, stations: coords.map(c=>c.stn).join('→') });
+      if (planClose > tolPlan) alerts.push({ type: 'error', stn: 'Close', msg: `Plan closure ${(planClose*1000).toFixed(1)} mm exceeds ${tolPlan*1000} mm` });
+      else alerts.push({ type: 'ok', stn: 'Close', msg: `Plan closure OK: ${(planClose*1000).toFixed(1)} mm` });
+    }
+  }
+
+  // progressive check shots
+  parsed.forEach((p, i) => {
+    if (p.p_cs_dist !== null && coords[i] && hasStart) {
+      const stn = p.stn || `S${i+1}`;
+      const expDist = Math.sqrt((coords[i].E - aE)**2 + (coords[i].N - aN)**2);
+      const diff = Math.abs(p.p_cs_dist - expDist);
+      const ok = diff <= tolPlan * 2;
+      closures.push({ name: `Progressive Check: ${stn}→A`, dE:'—', dN:'—', planClose: null, rlClose: null, ok, rlOk: null, stations: `${stn}→A`, isCheck: true, obs: p.p_cs_dist.toFixed(3), exp: expDist.toFixed(3), diff: (diff*1000).toFixed(1) });
+      if (!ok) alerts.push({ type: 'warn', stn, msg: `Check shot to A: observed ${p.p_cs_dist.toFixed(3)} m, expected ${expDist.toFixed(3)} m (diff ${(diff*1000).toFixed(1)} mm)` });
+    }
+  });
+
+  // store result for canvas
+  calcResult = { coords, totalDist, planClose, rlClose, enoughData, hasStart };
+
+  // render all
+  renderStatus(alerts, checks, planClose, tolPlan, rlClose, tolRL, totalDist, coords.length, enoughData);
+  renderCoords(coords, enoughData);
+  renderChecks(checks);
+  renderClosures(closures, tolPlan, tolRL);
+  renderAlerts(alerts);
+  drawCanvas();
+}
+
+// ═══════════════════════════════════════════════
+//  RENDER
+// ═══════════════════════════════════════════════
+function renderStatus(alerts, checks, planClose, tolPlan, rlClose, tolRL, totalDist, stationCount, enoughData) {
+  const strip = document.getElementById('statusStrip');
+  const errors = alerts.filter(a => a.type === 'error').length;
+  const warns  = alerts.filter(a => a.type === 'warn').length;
+  let html = '';
+  html += `<div class="status-badge badge-blue"><span class="badge-dot"></span>Stations: ${stationCount}</div>`;
+  if (totalDist > 0) html += `<div class="status-badge badge-blue"><span class="badge-dot"></span>Total: ${totalDist.toFixed(3)} m</div>`;
+  if (errors > 0) html += `<div class="status-badge badge-red"><span class="badge-dot"></span>${errors} Error${errors>1?'s':''}</div>`;
+  if (warns  > 0) html += `<div class="status-badge badge-amber"><span class="badge-dot"></span>${warns} Warning${warns>1?'s':''}</div>`;
+  if (checks.length > 0) {
+    const pass = checks.filter(c => c.status === 'ok').length;
+    html += `<div class="status-badge ${pass===checks.length?'badge-green':'badge-amber'}"><span class="badge-dot"></span>Checks: ${pass}/${checks.length}</div>`;
+  }
+  if (planClose !== null) {
+    const mm = (planClose*1000).toFixed(1);
+    html += `<div class="status-badge ${planClose<=tolPlan?'badge-green':'badge-red'}"><span class="badge-dot"></span>Plan Close: ${mm} mm</div>`;
+  }
+  if (rlClose !== null) {
+    const mm = (rlClose*1000).toFixed(1);
+    html += `<div class="status-badge ${rlClose<=tolRL?'badge-green':'badge-red'}"><span class="badge-dot"></span>RL Close: ${mm} mm</div>`;
+  }
+  if (!html) html = '<div class="status-badge badge-gray"><span class="badge-dot"></span>Enter readings below</div>';
+  strip.innerHTML = html;
+}
+
+function renderCoords(coords, enoughData) {
+  if (!enoughData) {
+    document.getElementById('coordsContent').innerHTML = `<div class="waiting-msg">⏳ Waiting for enough data — enter at least one foresight distance to compute coordinates.</div>`;
+    return;
+  }
+  let html = `<div class="table-wrapper"><table class="result-table">
+    <thead><tr>
+      <th>#</th><th>Station</th><th>Easting (m)</th><th>Northing (m)</th><th>RL / Elev (m)</th>
+      <th>Bearing to Next</th><th>Slope Dist (m)</th><th>Horiz Dist (m)</th><th>ΔZ (m)</th>
+    </tr></thead><tbody>`;
+  coords.forEach((c, i) => {
+    html += `<tr>
+      <td>${i+1}</td>
+      <td class="val-blue">${c.stn}</td>
+      <td>${c.E.toFixed(3)}</td>
+      <td>${c.N.toFixed(3)}</td>
+      <td>${c.RL.toFixed(3)}</td>
+      <td>${c.bearing !== null ? dms(c.bearing) : '—'}</td>
+      <td>${c.dist_slope !== null ? c.dist_slope.toFixed(3) : '—'}</td>
+      <td>${c.dist_h !== null ? c.dist_h.toFixed(3) : '—'}</td>
+      <td>${c.dZ !== null ? c.dZ.toFixed(3) : '—'}</td>
+    </tr>`;
+  });
+  html += '</tbody></table></div>';
+  document.getElementById('coordsContent').innerHTML = html;
+}
+
+function renderChecks(checks) {
+  if (!checks.length) {
+    document.getElementById('checksContent').innerHTML = `<div class="waiting-msg">⏳ Enter FL and FR angles to enable face checks.</div>`;
+    return;
+  }
+  const byStn = {};
+  checks.forEach(c => { if (!byStn[c.stn]) byStn[c.stn] = []; byStn[c.stn].push(c); });
+  let html = '';
+  for (const stn in byStn) {
+    html += `<div style="font-size:12px;font-weight:700;color:#1a6fc4;margin:10px 0 6px;">${stn}</div><div class="check-list">`;
+    byStn[stn].forEach(item => {
+      const icon = item.status==='ok' ? '✓' : item.status==='warn' ? '!' : '✕';
+      const cls = item.status==='ok' ? 'ci-ok' : item.status==='warn' ? 'ci-warn' : 'ci-fail';
+      const vcls = item.status==='ok' ? 'val-ok' : item.status==='warn' ? 'val-warn' : 'val-fail';
+      html += `<div class="check-item">
+        <div class="check-icon ${cls}">${icon}</div>
+        <div class="check-body"><div class="check-title">${item.type}</div><div class="check-detail">${item.detail}</div></div>
+        <div class="check-val ${vcls}">${item.value}</div>
+      </div>`;
+    });
+    html += '</div>';
+  }
+  document.getElementById('checksContent').innerHTML = html;
+}
+
+function renderClosures(closures, tolPlan, tolRL) {
+  if (!closures.length) {
+    document.getElementById('closuresContent').innerHTML = `<div class="waiting-msg">⏳ Add known close point coordinates or check shots to A to compute closures.</div>`;
+    return;
+  }
+  let html = '<div class="closure-grid">';
+  closures.forEach(cl => {
+    const st = cl.ok === null ? 'cc-gray' : cl.ok ? 'cc-ok' : 'cc-fail';
+    const badge = cl.ok === null ? 'badge-gray' : cl.ok ? 'badge-green' : 'badge-red';
+    const label = cl.ok === null ? '—' : cl.ok ? 'PASS' : 'FAIL';
+    html += `<div class="closure-card ${st}">
+      <div class="closure-card-header">
+        <div class="closure-card-title">${cl.name}</div>
+        <div class="status-badge ${badge}"><span class="badge-dot"></span>${label}</div>
+      </div>
+      <div class="closure-card-body">`;
+    if (cl.isCheck) {
+      html += `<div class="closure-metric"><div class="cm-label">Observed</div><div class="cm-value">${cl.obs} m</div></div>
+        <div class="closure-metric"><div class="cm-label">Expected</div><div class="cm-value">${cl.exp} m</div></div>
+        <div class="closure-metric"><div class="cm-label">Discrepancy</div><div class="cm-value ${cl.ok?'val-ok':'val-fail'}">${cl.diff} mm</div></div>`;
+    } else {
+      const pcMm = cl.planClose !== null ? (cl.planClose*1000).toFixed(1) : '—';
+      const rlMm = cl.rlClose !== null ? (cl.rlClose*1000).toFixed(1) : '—';
+      html += `<div class="closure-metric"><div class="cm-label">ΔE (m)</div><div class="cm-value">${cl.dE}</div></div>
+        <div class="closure-metric"><div class="cm-label">ΔN (m)</div><div class="cm-value">${cl.dN}</div></div>
+        <div class="closure-metric"><div class="cm-label">Plan Error</div><div class="cm-value ${cl.ok?'val-ok':'val-fail'}">${pcMm} mm</div></div>
+        <div class="closure-metric"><div class="cm-label">RL Error</div><div class="cm-value ${cl.rlOk===null?'':(cl.rlOk?'val-ok':'val-fail')}">${rlMm} mm</div></div>`;
+    }
+    html += `<div class="closure-metric" style="margin-top:6px;"><div class="cm-label">Path</div><div style="font-size:11px;color:#666;font-family:monospace;">${cl.stations}</div></div>`;
+    html += `</div></div>`;
+  });
+  html += '</div>';
+  document.getElementById('closuresContent').innerHTML = html;
+}
+
+function renderAlerts(alerts) {
+  if (!alerts.length) {
+    document.getElementById('alertsContent').innerHTML = `<div class="alert-item ai-ok"><span class="ai-icon">✓</span>No alerts — all checks passed.</div>`;
+    return;
+  }
+  let html = '';
+  const order = ['error','warn','ok','info'];
+  order.forEach(type => {
+    alerts.filter(a => a.type === type).forEach(a => {
+      const icon = type==='error'?'✕':type==='warn'?'⚠':type==='ok'?'✓':'ℹ';
+      const cls = type==='error'?'ai-error':type==='warn'?'ai-warn':type==='ok'?'ai-ok':'ai-info';
+      html += `<div class="alert-item ${cls}"><span class="ai-icon">${icon}</span><div><strong>[${a.stn}]</strong> ${a.msg}</div></div>`;
+    });
+  });
+  document.getElementById('alertsContent').innerHTML = html;
+}
+
+// ═══════════════════════════════════════════════
+//  CANVAS / SKETCH
+// ═══════════════════════════════════════════════
+function initCanvasEvents() {
+  canvas.addEventListener('wheel', onWheel, { passive: false });
+  canvas.addEventListener('mousedown', onMouseDown);
+  canvas.addEventListener('mousemove', onMouseMove);
+  canvas.addEventListener('mouseup', onMouseUp);
+  canvas.addEventListener('mouseleave', () => { isDragging = false; hoverPt = null; drawCanvas(); });
+  canvas.addEventListener('touchstart', onTouchStart, { passive: false });
+  canvas.addEventListener('touchmove', onTouchMove, { passive: false });
+  canvas.addEventListener('touchend', onTouchEnd);
+}
+
+function worldToScreen(wx, wy) {
+  return { x: (wx - camX) * camScale + canvas.width/2, y: -(wy - camY) * camScale + canvas.height/2 };
+}
+function screenToWorld(sx, sy) {
+  return { x: (sx - canvas.width/2) / camScale + camX, y: -((sy - canvas.height/2) / camScale) + camY };
+}
+
+function onWheel(e) {
+  e.preventDefault();
+  const factor = e.deltaY < 0 ? 1.12 : 0.89;
+  const mouse = { x: e.offsetX, y: e.offsetY };
+  const before = screenToWorld(mouse.x, mouse.y);
+  camScale *= factor;
+  camScale = Math.max(0.05, Math.min(200, camScale));
+  const after = screenToWorld(mouse.x, mouse.y);
+  camX += before.x - after.x;
+  camY += before.y - after.y;
+  drawCanvas();
+}
+
+let touchDist0 = null, camX0, camY0;
+function onTouchStart(e) {
+  if (e.touches.length === 1) {
+    isDragging = true;
+    dragStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    camX0 = camX; camY0 = camY;
+  } else if (e.touches.length === 2) {
+    touchDist0 = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+  }
+  e.preventDefault();
+}
+function onTouchMove(e) {
+  if (e.touches.length === 1 && isDragging) {
+    const dx = (e.touches[0].clientX - dragStart.x) / camScale;
+    const dy = (e.touches[0].clientY - dragStart.y) / camScale;
+    camX = camX0 - dx; camY = camY0 + dy; drawCanvas();
+  } else if (e.touches.length === 2 && touchDist0) {
+    const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+    camScale *= d / touchDist0; touchDist0 = d;
+    camScale = Math.max(0.05, Math.min(200, camScale));
+    drawCanvas();
+  }
+  e.preventDefault();
+}
+function onTouchEnd() { isDragging = false; touchDist0 = null; }
+
+function onMouseDown(e) {
+  if (measureMode) {
+    const w = screenToWorld(e.offsetX, e.offsetY);
+    // snap to nearest station
+    let snapped = null;
+    if (calcResult && calcResult.coords) {
+      let minD = 20 / camScale;
+      calcResult.coords.forEach(c => {
+        const s = worldToScreen(c.E, c.N);
+        const d = Math.hypot(s.x - e.offsetX, s.y - e.offsetY);
+        if (d < minD) { minD = d; snapped = { x: c.E, y: c.N, label: c.stn }; }
+      });
+    }
+    measurePts.push(snapped || { x: w.x, y: w.y, label: null });
+    if (measurePts.length >= 2) {
+      const dx = measurePts[1].x - measurePts[0].x;
+      const dy = measurePts[1].y - measurePts[0].y;
+      const dist = Math.sqrt(dx*dx + dy*dy).toFixed(3);
+      const el = document.getElementById('canvasMeasure');
+      el.textContent = `Distance: ${dist} m`;
+      el.style.display = 'block';
+      measurePts = [];
+    }
+    drawCanvas();
+    return;
+  }
+  isDragging = true;
+  dragStart = { x: e.offsetX, y: e.offsetY };
+}
+function onMouseMove(e) {
+  if (isDragging && !measureMode) {
+    const dx = (e.offsetX - dragStart.x) / camScale;
+    const dy = (e.offsetY - dragStart.y) / camScale;
+    dragStart = { x: e.offsetX, y: e.offsetY };
+    camX -= dx; camY += dy;
+    drawCanvas();
+  }
+  if (measureMode || (calcResult && calcResult.coords)) {
+    let nearest = null, minD = 18;
+    if (calcResult && calcResult.coords) {
+      calcResult.coords.forEach(c => {
+        const s = worldToScreen(c.E, c.N);
+        const d = Math.hypot(s.x - e.offsetX, s.y - e.offsetY);
+        if (d < minD) { minD = d; nearest = c; }
+      });
+    }
+    hoverPt = nearest;
+    document.getElementById('canvasInfo').textContent = nearest ? `Station: ${nearest.stn}  E: ${nearest.E.toFixed(3)}  N: ${nearest.N.toFixed(3)}  RL: ${nearest.RL.toFixed(3)}` : (measureMode ? 'Click first point to measure' : 'Drag to pan | Scroll to zoom');
+    drawCanvas();
+  }
+}
+function onMouseUp() { isDragging = false; }
+
+function toggleMeasure() {
+  measureMode = !measureMode;
+  measurePts = [];
+  document.getElementById('measureBtn').style.background = measureMode ? '#dbeafe' : '';
+  document.getElementById('measureBtn').style.borderColor = measureMode ? '#1a6fc4' : '';
+  document.getElementById('canvasMeasure').style.display = 'none';
+  document.getElementById('canvasInfo').textContent = measureMode ? 'Click first point to measure' : 'Drag to pan | Scroll to zoom';
+  canvas.style.cursor = measureMode ? 'crosshair' : 'grab';
+  drawCanvas();
+}
+
+function zoomIn()  { camScale *= 1.3; drawCanvas(); }
+function zoomOut() { camScale /= 1.3; drawCanvas(); }
+function resetView() {
+  if (!calcResult || !calcResult.coords || calcResult.coords.length < 2) {
+    camX = 0; camY = 0; camScale = 1; drawCanvas(); return;
+  }
+  const cs = calcResult.coords;
+  const xs = cs.map(c => c.E), ys = cs.map(c => c.N);
+  const minX = Math.min(...xs), maxX = Math.max(...xs);
+  const minY = Math.min(...ys), maxY = Math.max(...ys);
+  const cx = (minX+maxX)/2, cy = (minY+maxY)/2;
+  const rx = maxX - minX || 10, ry = maxY - minY || 10;
+  const pad = 1.35;
+  camX = cx; camY = cy;
+  camScale = Math.min((canvas.width - 120) / (rx * pad), (canvas.height - 120) / (ry * pad));
+  camScale = Math.max(0.05, Math.min(200, camScale));
+  drawCanvas();
+}
+
+function drawCanvas() {
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  // grid
+  ctx.save();
+  ctx.strokeStyle = '#e8ecf0'; ctx.lineWidth = 0.5;
+  const gridStep = niceGridStep(100 / camScale);
+  const wMin = screenToWorld(0, H), wMax = screenToWorld(W, 0);
+  const gx0 = Math.floor(wMin.x / gridStep) * gridStep;
+  const gy0 = Math.floor(wMin.y / gridStep) * gridStep;
+  for (let gx = gx0; gx <= wMax.x + gridStep; gx += gridStep) {
+    const sx = worldToScreen(gx, 0).x;
+    ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx, H); ctx.stroke();
+  }
+  for (let gy = gy0; gy <= wMax.y + gridStep; gy += gridStep) {
+    const sy = worldToScreen(0, gy).y;
+    ctx.beginPath(); ctx.moveTo(0, sy); ctx.lineTo(W, sy); ctx.stroke();
+  }
+  ctx.restore();
+
+  if (!calcResult || !calcResult.coords || calcResult.coords.length < 2 || !calcResult.enoughData) {
+    ctx.fillStyle = '#aaa'; ctx.font = '14px Arial'; ctx.textAlign = 'center';
+    ctx.fillText('Waiting for station data and distances...', W/2, H/2);
+    return;
+  }
+
+  const cs = calcResult.coords;
+
+  // auto-fit on first draw if scale is 1
+  if (camScale === 1) setTimeout(resetView, 50);
+
+  // draw traverse legs
+  ctx.save();
+  ctx.strokeStyle = '#2563eb'; ctx.lineWidth = 2; ctx.setLineDash([]);
+  ctx.beginPath();
+  cs.forEach((c, i) => {
+    const s = worldToScreen(c.E, c.N);
+    if (i === 0) ctx.moveTo(s.x, s.y); else ctx.lineTo(s.x, s.y);
+  });
+  ctx.stroke();
+  ctx.restore();
+
+  // arrow on each leg
+  for (let i = 0; i < cs.length - 1; i++) {
+    const a = worldToScreen(cs[i].E, cs[i].N);
+    const b = worldToScreen(cs[i+1].E, cs[i+1].N);
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    const ang = Math.atan2(b.y - a.y, b.x - a.x);
+    ctx.save();
+    ctx.translate(mx, my); ctx.rotate(ang);
+    ctx.strokeStyle = '#2563eb'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(-7, -5); ctx.lineTo(0, 0); ctx.lineTo(-7, 5); ctx.stroke();
+    ctx.restore();
+
+    // leg distance label
+    if (cs[i+1].dist_slope !== null) {
+      const perp = ang + Math.PI/2;
+      const lx = mx + Math.cos(perp) * 14, ly = my + Math.sin(perp) * 14;
+      ctx.save();
+      ctx.font = `${Math.max(9, Math.min(13, camScale * 3))}px Arial`;
+      ctx.fillStyle = '#1d4ed8'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const txt = cs[i+1].dist_slope.toFixed(2) + ' m';
+      const tw = ctx.measureText(txt).width;
+      ctx.fillStyle = 'rgba(255,255,255,0.8)';
+      ctx.fillRect(lx - tw/2 - 2, ly - 8, tw + 4, 16);
+      ctx.fillStyle = '#1d4ed8';
+      ctx.fillText(txt, lx, ly);
+      ctx.restore();
+    }
+  }
+
+  // closure error line (if known close point and open traverse)
+  const bE = parseFloat(document.getElementById('bE').value);
+  const bN = parseFloat(document.getElementById('bN').value);
+  if (!isNaN(bE) && !isNaN(bN) && document.getElementById('travType').value === 'open' && calcResult.planClose !== null) {
+    const last = worldToScreen(cs[cs.length-1].E, cs[cs.length-1].N);
+    const close = worldToScreen(bE, bN);
+    ctx.save();
+    ctx.strokeStyle = calcResult.planClose <= (parseFloat(document.getElementById('tolPlan').value)||10)/1000 ? '#16a34a' : '#dc2626';
+    ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(close.x, close.y); ctx.stroke();
+    ctx.setLineDash([]);
+    // close point circle
+    ctx.beginPath(); ctx.arc(close.x, close.y, 8, 0, Math.PI*2);
+    ctx.fillStyle = '#fff'; ctx.fill();
+    ctx.strokeStyle = '#16a34a'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#166534'; ctx.font = 'bold 11px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('B', close.x, close.y);
+    ctx.restore();
+  }
+
+  // loop closure line
+  const aE = parseFloat(document.getElementById('aE').value);
+  const aN = parseFloat(document.getElementById('aN').value);
+  if (!isNaN(aE) && !isNaN(aN) && document.getElementById('travType').value === 'loop' && calcResult.planClose !== null) {
+    const last = worldToScreen(cs[cs.length-1].E, cs[cs.length-1].N);
+    const start = worldToScreen(aE, aN);
+    ctx.save();
+    ctx.strokeStyle = calcResult.planClose <= (parseFloat(document.getElementById('tolPlan').value)||10)/1000 ? '#16a34a' : '#dc2626';
+    ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(start.x, start.y); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
+
+  // station points
+  cs.forEach((c, i) => {
+    const s = worldToScreen(c.E, c.N);
+    const isHover = hoverPt && hoverPt.stn === c.stn;
+    const isFirst = i === 0, isLast = i === cs.length - 1;
+    const r = isHover ? 10 : 7;
+    ctx.save();
+    ctx.beginPath(); ctx.arc(s.x, s.y, r, 0, Math.PI*2);
+    ctx.fillStyle = isFirst ? '#16a34a' : isLast ? '#dc2626' : '#fff';
+    ctx.fill();
+    ctx.strokeStyle = isFirst ? '#15803d' : isLast ? '#b91c1c' : '#2563eb';
+    ctx.lineWidth = isHover ? 3 : 2; ctx.stroke();
+    // inner dot for intermediate
+    if (!isFirst && !isLast) {
+      ctx.beginPath(); ctx.arc(s.x, s.y, 3, 0, Math.PI*2);
+      ctx.fillStyle = '#2563eb'; ctx.fill();
+    }
+    ctx.restore();
+
+    // station label
+    const fontSize = Math.max(10, Math.min(15, camScale * 2.5));
+    ctx.save();
+    ctx.font = `bold ${fontSize}px Arial`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+    const lx = s.x, ly = s.y - r - 3;
+    const tw = ctx.measureText(c.stn).width;
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.fillRect(lx - tw/2 - 2, ly - fontSize - 1, tw + 4, fontSize + 3);
+    ctx.fillStyle = isFirst ? '#15803d' : isLast ? '#b91c1c' : '#1e40af';
+    ctx.fillText(c.stn, lx, ly);
+    ctx.restore();
+  });
+
+  // closure error label
+  if (calcResult.planClose !== null) {
+    const mm = (calcResult.planClose * 1000).toFixed(1);
+    const ok = calcResult.planClose <= (parseFloat(document.getElementById('tolPlan').value)||10)/1000;
+    ctx.save();
+    ctx.font = 'bold 13px Arial'; ctx.textAlign = 'center';
+    const txt = `Closure error: ${mm} mm ${ok ? '✓ OK' : '✗ FAIL'}`;
+    const tw = ctx.measureText(txt).width;
+    ctx.fillStyle = ok ? '#f0fdf4' : '#fef2f2';
+    ctx.strokeStyle = ok ? '#86efac' : '#fca5a5';
+    ctx.lineWidth = 1;
+    const px = W - tw/2 - 24, py = 24;
+    ctx.beginPath(); ctx.roundRect(px - tw/2 - 8, py - 11, tw + 16, 24, 5);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = ok ? '#166534' : '#991b1b';
+    ctx.fillText(txt, px, py + 5);
+    ctx.restore();
+  }
+
+  // measure mode overlay
+  if (measureMode && measurePts.length === 1) {
+    const s = worldToScreen(measurePts[0].x, measurePts[0].y);
+    ctx.save();
+    ctx.beginPath(); ctx.arc(s.x, s.y, 6, 0, Math.PI*2);
+    ctx.fillStyle = '#f59e0b'; ctx.fill();
+    ctx.restore();
+  }
+}
+
+function niceGridStep(rough) {
+  const pow = Math.pow(10, Math.floor(Math.log10(rough)));
+  const frac = rough / pow;
+  if (frac < 1.5) return pow;
+  if (frac < 3.5) return 2 * pow;
+  if (frac < 7.5) return 5 * pow;
+  return 10 * pow;
+}
+
+// ═══════════════════════════════════════════════
+//  CSV IMPORT / EXPORT
+// ═══════════════════════════════════════════════
+function openImportModal()  { document.getElementById('importModal').classList.add('open'); }
+function closeImportModal() { document.getElementById('importModal').classList.remove('open'); }
+document.getElementById('importModal').addEventListener('click', e => { if (e.target === document.getElementById('importModal')) closeImportModal(); });
+
+function handleCSVFile(e) {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => { document.getElementById('csvPaste').value = ev.target.result; };
+  reader.readAsText(file);
+}
+
+function importCSV() {
+  const text = document.getElementById('csvPaste').value.trim();
+  if (!text) return;
+  const lines = text.split('\n').map(l => l.trim()).filter(l => l);
+  if (lines.length < 2) return;
+  const hdr = lines[0].toLowerCase().split(',').map(h => h.trim());
+  const flds = ['stn','ih','ph','bs_hzfl','bs_hzfr','bs_vfl','bs_vfr','bs_dist','fs_hzfl','fs_hzfr','fs_vfl','fs_vfr','fs_dist','cs_hzfl','cs_vfl','cs_dist'];
+  const idx = {};
+  flds.forEach((f, i) => { const hi = hdr.indexOf(f); idx[f] = hi >= 0 ? hi : i; });
+  document.getElementById('inputTbody').innerHTML = '';
+  rowCount = 0;
+  for (let i = 1; i < lines.length; i++) {
+    const vals = lines[i].split(',').map(v => v.trim());
+    addRow();
+    const id = rowCount;
+    flds.forEach(f => {
+      const el = document.getElementById(`r${id}_${f}`);
+      if (el && idx[f] !== undefined && vals[idx[f]] !== undefined) el.value = vals[idx[f]];
+    });
+  }
+  closeImportModal(); liveCalc();
+}
+
+function exportCSV() {
+  const rows = getTableRows();
+  const hdr = 'Stn,IH,PH,BS_HzFL,BS_HzFR,BS_VFL,BS_VFR,BS_Dist,FS_HzFL,FS_HzFR,FS_VFL,FS_VFR,FS_Dist,CS_HzFL,CS_VFL,CS_Dist';
+  let csv = hdr + '\n';
+  rows.forEach(r => {
+    csv += [r.stn,r.ih,r.ph,r.bs_hzfl,r.bs_hzfr,r.bs_vfl,r.bs_vfr,r.bs_dist,r.fs_hzfl,r.fs_hzfr,r.fs_vfl,r.fs_vfr,r.fs_dist,r.cs_hzfl,r.cs_vfl,r.cs_dist].join(',') + '\n';
+  });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+  a.download = (document.getElementById('projName').value || 'traverse').replace(/\s+/g,'_') + '_readings.csv';
+  a.click();
+}
+
+// ═══════════════════════════════════════════════
+//  EXAMPLE DATA
+// ═══════════════════════════════════════════════
+const EXAMPLES = {
+  ex1: {
+    name: 'Highway SH-7 — Ch 0+000 to 0+500',
+    type: 'open',
+    aE: 1000.000, aN: 2000.000, aRL: 50.000, aRefBearing: '045.0000',
+    bE: 1354.820, bN: 2412.340, bRL: 52.480,
+    stations: [
+      ['A','1.500','0.100','','','','','','045.0000','225.0020','89.5510','270.0450','102.345','','',''],
+      ['B','1.500','0.100','225.0015','045.0010','90.1210','269.5750','102.348','092.3045','272.3100','88.4520','271.3420','98.234','000.4500','90.0510','145.230'],
+      ['C','1.500','0.100','272.3055','092.3100','91.2315','268.4645','98.238','138.5500','318.5530','89.1005','270.5000','105.123','000.3210','90.0305','248.450'],
+      ['D','1.500','0.100','318.5525','138.5545','90.0510','269.5450','105.120','175.2215','355.2235','90.3510','269.2445','112.678','000.2105','90.0400','362.110'],
+      ['E','1.500','0.100','355.2220','175.2240','89.4505','270.1455','112.680','212.1530','032.1545','91.0005','268.5955','98.456','','',''],
+    ]
+  },
+  ex2: {
+    name: 'Plot Survey — Loop Traverse',
+    type: 'loop',
+    aE: 500.000, aN: 500.000, aRL: 100.000, aRefBearing: '000.0000',
+    bE: '', bN: '', bRL: '',
+    stations: [
+      ['A','1.450','0.100','','','','','','090.0000','270.0015','89.5500','270.0500','75.220','','',''],
+      ['B','1.450','0.100','270.0010','090.0010','90.0505','269.5455','75.225','135.0000','315.0010','90.2205','269.3755','68.340','000.3000','90.1000','105.300'],
+      ['C','1.450','0.100','315.0005','135.0010','89.4505','270.1455','68.345','180.0000','000.0010','89.5505','270.0455','70.110','','',''],
+      ['D','1.450','0.100','000.0005','180.0005','90.1205','269.4755','70.115','315.0000','135.0015','90.3005','269.2955','80.450','','',''],
+    ]
+  },
+  ex3: {
+    name: 'Quick Check — 3 Stations',
+    type: 'open',
+    aE: 200.000, aN: 300.000, aRL: 45.000, aRefBearing: '000.0000',
+    bE: 350.000, bN: 490.000, bRL: 46.500,
+    stations: [
+      ['A','1.500','0.100','','','','','','030.0000','210.0025','90.0000','270.0000','125.000','','',''],
+      ['B','1.500','0.100','210.0020','030.0015','90.1005','269.4955','125.005','060.0000','240.0010','89.5505','270.0455','98.500','000.2200','90.0000','152.000'],
+      ['C','1.500','0.100','240.0005','060.0010','90.0505','269.5455','98.505','','','','','','','',''],
+    ]
+  }
+};
+
+function loadExample(key) {
+  if (!key) return;
+  const ex = EXAMPLES[key];
+  if (!ex) return;
+  document.getElementById('projName').value = ex.name;
+  document.getElementById('travType').value = ex.type;
+  document.getElementById('aE').value = ex.aE;
+  document.getElementById('aN').value = ex.aN;
+  document.getElementById('aRL').value = ex.aRL;
+  document.getElementById('aRefBearing').value = ex.aRefBearing;
+  document.getElementById('bE').value = ex.bE || '';
+  document.getElementById('bN').value = ex.bN || '';
+  document.getElementById('bRL').value = ex.bRL || '';
+  document.getElementById('inputTbody').innerHTML = '';
+  rowCount = 0;
+  const flds = ['stn','ih','ph','bs_hzfl','bs_hzfr','bs_vfl','bs_vfr','bs_dist','fs_hzfl','fs_hzfr','fs_vfl','fs_vfr','fs_dist','cs_hzfl','cs_vfl','cs_dist'];
+  ex.stations.forEach(s => {
+    addRow();
+    const id = rowCount;
+    flds.forEach((f, i) => {
+      const el = document.getElementById(`r${id}_${f}`);
+      if (el) el.value = s[i] || '';
+    });
+  });
+  document.getElementById('exampleSelect').value = '';
+  camScale = 1;
+  liveCalc();
+  setTimeout(resetView, 100);
+}
+</script>
+</body>
+</html>
